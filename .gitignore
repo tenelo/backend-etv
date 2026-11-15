@@ -8,6 +8,8 @@ docker-compose.yml
 *.save
 *.log
 .build.log
+nginx-etv.conf.bak
+nginx-etv.conf.bak2
 
 # === Dépendances (réinstallables) ===
 **/node_modules/
