@@ -1,0 +1,72 @@
+services:
+  db-etv:
+    image: postgres:16-bookworm
+    container_name: db-etv
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: etv
+      POSTGRES_USER: etv_user
+      POSTGRES_PASSWORD: "EtvCmp2026!#"
+    volumes:
+      - /root/data/etv:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U etv_user -d etv"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - etv-network
+
+  socket-etv:
+    build:
+      context: ./etv-socket
+    container_name: socket-etv
+    restart: always
+    ports:
+      - "3001:3000"
+    environment:
+      PORT: 3000
+      DB_HOST: db-etv
+      DB_PORT: 5432
+      DB_NAME: etv
+      DB_USER: etv_user
+      DB_PASSWORD: "EtvCmp2026!#"
+      CORS_ORIGIN: "https://etv.tenelo.cloud"
+    depends_on:
+      db-etv:
+        condition: service_healthy
+    networks:
+      - etv-network
+
+  php-etv:
+    build:
+      context: ./php-etv
+    container_name: php-etv
+    restart: always
+    volumes:
+      - ./php-etv/app:/var/www/html
+    depends_on:
+      db-etv:
+        condition: service_healthy
+    networks:
+      - etv-network
+
+  nginx-etv:
+    image: nginx:alpine
+    container_name: nginx-etv
+    restart: always
+    ports:
+      - "8083:80"
+    volumes:
+      - ./php-etv/app:/var/www/html
+      - ./nginx-etv.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - php-etv
+    networks:
+      - etv-network
+
+networks:
+  etv-network:
+    driver: bridge
